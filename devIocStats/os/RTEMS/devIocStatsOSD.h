@@ -88,6 +88,12 @@
     void bsp_reset();                                                          \
     bsp_reset();                                                               \
   }
+#elif (defined(__arm__) && RTEMS_VERSION_INT >= VERSION_INT(4, 10, 0, 0))
+#define reboot(x)                                                              \
+  {                                                                            \
+    void bsp_reset();                                                          \
+    bsp_reset();                                                               \
+  }
 #else
 #define reboot(x) rtemsReboot()
 #endif

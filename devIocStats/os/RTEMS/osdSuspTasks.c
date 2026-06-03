@@ -39,24 +39,25 @@
  */
 
 #include <devIocStats.h>
+#include <rtems/rtems/tasks.h>
 
 int devIocStatsInitSuspTasks(void) { return 0; }
 
-int devIocStatsGetSuspTasks(int *pval) {
-  Objects_Control *o;
-  Objects_Id id = OBJECTS_ID_INITIAL_INDEX;
-  Objects_Id nid;
-  int n = 0;
-  Objects_Locations l;
+typedef struct {
+  int count;
+} suspTaskArg;
 
-  /* count all suspended (LOCAL -- cannot deal with remote ones ATM) tasks */
-  while ((o = _Objects_Get_next(&_RTEMS_tasks_Information, id, &l, &nid))) {
-    if ((RTEMS_ALREADY_SUSPENDED == rtems_task_is_suspended(nid))) {
-      n++;
-    }
-    _Thread_Enable_dispatch();
-    id = nid;
+static bool countSuspended(rtems_tcb *tcb, void *arg) {
+  suspTaskArg *a = (suspTaskArg *)arg;
+  if (rtems_task_is_suspended(tcb->Object.id) == RTEMS_ALREADY_SUSPENDED) {
+    a->count++;
   }
-  *pval = n;
+  return false; /* false = continue iteration */
+}
+
+int devIocStatsGetSuspTasks(int *pval) {
+  suspTaskArg arg = { 0 };
+  rtems_task_iterate(countSuspended, &arg);
+  *pval = arg.count;
   return 0;
 }

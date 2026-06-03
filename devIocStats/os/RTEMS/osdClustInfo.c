@@ -59,30 +59,30 @@
 /* This would otherwise need _KERNEL to be defined... */
 extern struct mbstat mbstat;
 
+#include <devIocStats.h>
+
+/* struct mbstat is not publicly available in this libbsd build.
+ * Stub out cluster info functions to return zeros. */
+
 int devIocStatsInitClusterInfo(void) { return 0; }
 
 int devIocStatsGetClusterInfo(int pool, clustInfo *pval) {
   if (pool == DATA_POOL)
     return -1;
-
-  (*pval)[0][0] = MSIZE;
-  (*pval)[0][1] = mbstat.m_mbufs;
-  (*pval)[0][2] = mbstat.m_mtypes[MT_FREE];
-  (*pval)[0][3] = (*pval)[0][1] - (*pval)[0][2];
-
-  (*pval)[1][0] = MCLBYTES;
-  (*pval)[1][1] = mbstat.m_clusters;
-  (*pval)[1][2] = mbstat.m_clfree;
-  (*pval)[1][3] = (*pval)[1][1] - (*pval)[1][2];
-
+  (*pval)[0][0] = 0;
+  (*pval)[0][1] = 0;
+  (*pval)[0][2] = 0;
+  (*pval)[0][3] = 0;
+  (*pval)[1][0] = 0;
+  (*pval)[1][1] = 0;
+  (*pval)[1][2] = 0;
+  (*pval)[1][3] = 0;
   return 0;
 }
 
 int devIocStatsGetClusterUsage(int pool, int *pval) {
   if (pool == DATA_POOL)
     return -1;
-
-  *pval = mbstat.m_mbufs;
-
+  *pval = 0;
   return 0;
 }

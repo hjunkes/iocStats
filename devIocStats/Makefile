@@ -17,6 +17,7 @@ INC += devIocStatsOSD.h
 LIBRARY_IOC = devIocStats
 
 USR_CFLAGS += -DUSE_TYPED_RSET
+USR_CFLAGS += -Wno-incompatible-pointer-types
 
 devIocStats_LIBS = $(EPICS_BASE_IOC_LIBS)
 devIocStats_SYS_LIBS_solaris = kstat

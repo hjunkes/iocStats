@@ -26,6 +26,9 @@
 
  -----------------------------------------------------------------------------*/
 #include <devIocStats.h>
+#include <devIocStats.h>
+#include <rtems/score/wkspace.h>
+#include <rtems/config.h>
 
 int devIocStatsInitWorkspaceUsage(void) { return 0; }
 
@@ -41,7 +44,7 @@ int devIocStatsGetWorkspaceUsage(memInfo *pval) {
   _RTEMS_Unlock_allocator();
 #endif /* RTEMS_PROTECTED_HEAP */
 #if (__RTEMS_MAJOR__ > 4) || (__RTEMS_MAJOR__ == 4 && __RTEMS_MINOR__ > 9)
-  pval->numBytesTotal = Configuration.work_space_size;
+  pval->numBytesTotal = rtems_configuration_get_work_space_size();
 #else
   pval->numBytesTotal = _Configuration_Table->work_space_size;
 #endif

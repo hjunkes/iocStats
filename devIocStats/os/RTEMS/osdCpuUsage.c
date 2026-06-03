@@ -47,6 +47,7 @@
  */
 
 #include <devIocStats.h>
+#include <rtems/score/objectimpl.h>
 
 #if (__RTEMS_MAJOR__ > 4) || (__RTEMS_MAJOR__ == 4 && __RTEMS_MINOR__ > 7)
 typedef char objName[13];
@@ -65,9 +66,15 @@ typedef char *objName;
 
 #if defined(RTEMS_ENABLE_NANOSECOND_CPU_USAGE_STATISTICS) ||                   \
     (__RTEMS_MAJOR__ > 4) || (__RTEMS_MAJOR__ == 4 && __RTEMS_MINOR__ > 9)
+#if (__RTEMS_MAJOR__ >= 6)
+/* Timestamp_Control is int64_t (nanoseconds) in RTEMS 6/7 */
+#define CPU_ELAPSED_TIME(tc) \
+  ((double)(tc)->cpu_time_used / 1E9)
+#else
 #define CPU_ELAPSED_TIME(tc)                                                   \
   ((double)(tc)->cpu_time_used.tv_sec +                                        \
    ((double)tc->cpu_time_used.tv_nsec / 1E9))
+#endif
 #else
 #define CPU_ELAPSED_TIME(tc) ((double)(tc)->ticks_executed)
 #endif
@@ -99,7 +106,7 @@ static void cpu_ticks(double *total, double *idle) {
 
     obj = _Objects_Information_table[x][1];
     if (obj) {
-      for (y = 1; y <= obj->maximum; y++) {
+      for (y = 1; y <= _Objects_Get_maximum_index(obj); y++) {
         tc = (Thread_Control *)obj->local_table[y];
         if (tc) {
           *total += CPU_ELAPSED_TIME(tc);

@@ -39,21 +39,32 @@
  */
 
 #include <devIocStats.h>
+#include <machine/rtems-bsd-kernel-space.h>
+#include <net/if_var.h>
+#include <machine/rtems-bsd-kernel-namespace.h>
 
-/* This would otherwise need _KERNEL to be defined... */
-extern struct ifnet *ifnet;
+typedef int (*_iocstats_foreach_cb_t)(if_t, void *);
+extern int if_foreach(_iocstats_foreach_cb_t, void *);
+extern uint64_t if_get_counter_default(if_t, ift_counter);
 
 int devIocStatsInitIFErrors(void) { return 0; }
 
-int devIocStatsGetIFErrors(ifErrInfo *pval) {
-  struct ifnet *ifp;
+typedef struct {
+  int ierrors;
+  int oerrors;
+} ifErrArg;
 
-  /* add all interfaces' errors */
-  pval->ierrors = 0;
-  pval->oerrors = 0;
-  for (ifp = ifnet; ifp != NULL; ifp = ifp->if_next) {
-    pval->ierrors += ifp->if_ierrors;
-    pval->oerrors += ifp->if_oerrors;
-  }
+static int countIFErrors(if_t ifp, void *arg) {
+  ifErrArg *a = (ifErrArg *)arg;
+  a->ierrors += (int)if_get_counter_default(ifp, IFCOUNTER_IERRORS);
+  a->oerrors += (int)if_get_counter_default(ifp, IFCOUNTER_OERRORS);
+  return 0;
+}
+
+int devIocStatsGetIFErrors(ifErrInfo *pval) {
+  ifErrArg arg = { 0, 0 };
+  if_foreach((_iocstats_foreach_cb_t)countIFErrors, &arg);
+  pval->ierrors = arg.ierrors;
+  pval->oerrors = arg.oerrors;
   return 0;
 }
