@@ -99,6 +99,13 @@ static void cpu_ticks(double *total, double *idle) {
   *total = 0;
   *idle = 0;
 
+#if __RTEMS_MAJOR__ >= 7
+  /* Thread_Control layout changed significantly in RTEMS 7.
+   * The cpu_time_used offset compiled as 0xc8 but actual offset differs.
+   * CPU usage reporting disabled until iocStats is updated for RTEMS 7. */
+  return;
+#endif
+
   for (x = 1; x <= OBJECTS_APIS_LAST; x++) {
     if (!_Objects_Information_table[x]) {
       continue;
