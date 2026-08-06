@@ -99,13 +99,6 @@ static void cpu_ticks(double *total, double *idle) {
   *total = 0;
   *idle = 0;
 
-#if __RTEMS_MAJOR__ >= 7
-  /* Thread_Control layout changed significantly in RTEMS 7.
-   * The cpu_time_used offset compiled as 0xc8 but actual offset differs.
-   * CPU usage reporting disabled until iocStats is updated for RTEMS 7. */
-  return;
-#endif
-
   for (x = 1; x <= OBJECTS_APIS_LAST; x++) {
     if (!_Objects_Information_table[x]) {
       continue;
@@ -114,7 +107,11 @@ static void cpu_ticks(double *total, double *idle) {
     obj = _Objects_Information_table[x][1];
     if (obj) {
       for (y = 1; y <= _Objects_Get_maximum_index(obj); y++) {
-        tc = (Thread_Control *)obj->local_table[y];
+        /* local_table is indexed from 0; the object's index-within-class
+         * (y) is 1-based, so it must be offset by OBJECTS_INDEX_MINIMUM.
+         * Indexing with y directly reads one entry past the end of the
+         * array on every pass. */
+        tc = (Thread_Control *)obj->local_table[y - OBJECTS_INDEX_MINIMUM];
         if (tc) {
           *total += CPU_ELAPSED_TIME(tc);
           RTEMS_OBJ_GET_NAME(tc, name);
